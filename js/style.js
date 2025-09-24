@@ -1,25 +1,40 @@
+// ========== 전역 변수 ==========
 let isModalOpen = false;
+let isScrolling = false;
+let isAnimating = false;
+let currentSection = 0;
 
+const sections = [
+    '#intro',
+    '#about',
+    '#skill',
+    '#project1',
+    '#project2',
+    '#project3',
+    '#project4',
+    '#contact'
+];
+
+// ========== 모달 관련 함수 ==========
 function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
         modal.classList.add('active');
-        document.body.style.overflow = 'hidden'; // 배경 스크롤 방지
+        document.body.style.overflow = 'hidden';
         isModalOpen = true;
     }
 }
 
-// 모달 닫기 함수
 function closeModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
         modal.classList.remove('active');
-        document.body.style.overflow = ''; // 배경 스크롤 복원
+        document.body.style.overflow = '';
         isModalOpen = false;
     }
 }
 
-// 모달 배경 클릭 시 닫기
+// 모달 오버레이 클릭 시 닫기
 document.addEventListener('click', function(e) {
     if (e.target.classList.contains('m-overlay')) {
         const modalId = e.target.id;
@@ -36,26 +51,31 @@ document.addEventListener('keydown', function(e) {
         }
     }
 });
+
+// ========== jQuery 시작 ==========
 $(document).ready(function () {
 
+    // ========== 섹션 높이 강제 세팅 ==========
+    function setFullHeight() {
+        const winH = window.innerHeight;
+        const sectionSelectors = ['#intro', '#about', '#skill', '#project1', '#project2', '#project3', '#project4', '#contact'];
+        
+        sectionSelectors.forEach(selector => {
+            $(selector).css("height", winH + "px");
+        });
+        
+        $('.i-contain').css("height", winH + "px");
+    }
+
+    setFullHeight();
+    $(window).on("resize orientationchange", setFullHeight);
+
+    // ========== 초기 설정 ==========
     $('html, body').scrollTop(0);
-    let isScrolling = false;
-    let isAnimating = false;
-    let currentSection = 0;
 
-    const sections = [
-        '#intro',
-        '#about',
-        '#skill',
-        '#project1',
-        '#project2',
-        '#project3',
-        '#project4',
-        '#contact'
-    ];
-
-    // ========== 네비게이션 ==========
+    // ========== 네비게이션 업데이트 ==========
     function updateActiveNav(sectionIndex) {
+        // 데스크탑 네비게이션
         $('.fixed-gnb li a').removeClass('active');
         if (sectionIndex >= 3 && sectionIndex <= 6) {
             $('.fixed-gnb li a[href="#project1"]').addClass('active');
@@ -64,8 +84,18 @@ $(document).ready(function () {
         } else {
             $('.fixed-gnb li a').eq(sectionIndex).addClass('active');
         }
+
+        // 모바일 메뉴 네비게이션
+        $('.m-menu-item a').removeClass('active');
+        if (sectionIndex >= 3 && sectionIndex <= 6) {
+            // project1, 2, 3, 4일 때 Project 활성화
+            $('.m-menu-item a[href="#project1"]').addClass('active');
+        } else {
+            const currentHash = sections[sectionIndex];
+            $('.m-menu-item a[href="' + currentHash + '"]').addClass('active');
+        }
     }
-    // .h-wrap section 시작과 끝만 나타남
+
     function updateHeaderVisibility(sectionIndex) {
         const $hwrap = $('.h-wrap');
         if (sectionIndex === 0 || sectionIndex === 7) {
@@ -75,6 +105,7 @@ $(document).ready(function () {
         }
     }
 
+    // ========== 현재 섹션 감지 ==========
     function detectCurrentSection() {
         if (isAnimating) return;
 
@@ -99,11 +130,12 @@ $(document).ready(function () {
         });
     }
 
-    // ========== 네비 클릭 ==========
+    // ========== 네비게이션 클릭 이벤트 ==========
     $(".fixed-gnb li a").on("click", function (e) {
         e.preventDefault();
         if (isAnimating) return;
 
+        // Go TOP 버튼
         if ($(this).parent().attr('id') === 'top') {
             currentSection = 0;
             isScrolling = true;
@@ -118,6 +150,7 @@ $(document).ready(function () {
             return;
         }
 
+        // 일반 네비게이션
         if (this.hash !== "") {
             let hash = this.hash;
             let sectionIndex = sections.indexOf(hash);
@@ -141,9 +174,8 @@ $(document).ready(function () {
         if (!isAnimating) detectCurrentSection();
     });
 
-    // ========== 마우스 휠 ==========
+    // ========== 마우스 휠 이벤트 ==========
     $(window).on('wheel', function (e) {
-        // 모달이 열려있으면 풀페이지 스크롤 비활성화
         if (isModalOpen) return;
         
         if (!isScrolling && !isAnimating) {
@@ -168,7 +200,7 @@ $(document).ready(function () {
         }
     });
 
-    // ========== 키보드 네비 ==========
+    // ========== 키보드 네비게이션 ==========
     $(document).on('keydown', function (e) {
         if (isAnimating || isModalOpen) return;
 
@@ -198,68 +230,37 @@ $(document).ready(function () {
         });
     });
 
-    // ========== 반응형 로그 ==========
-    $(window).resize(function () {
-        if ($(window).width() < 768) {
-            console.log('모바일');
-        } else if ($(window).width() < 1200) {
-            console.log('태블릿');
-        } else {
-            console.log('데스크탑');
+    // ========== 파티클 생성 ==========
+    function createParticles() {
+        const container1 = document.querySelector('.i-contain');
+        const container2 = document.querySelector('#contact');
+        if (!container1 && !container2) return;
+        
+        const particleCount = 150;
+        
+        for (let i = 0; i < particleCount; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            
+            const size = Math.random() * 4 + 2;
+            particle.style.width = size + 'px';
+            particle.style.height = size + 'px';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = Math.random() * 100 + '%';
+            particle.style.animationDelay = Math.random() * 8 + 's';
+            particle.style.animationDuration = (Math.random() * 4 + 6) + 's';
+            
+            if (container1) {
+                container1.appendChild(particle);
+            }
+            
+            if (container2) {
+                const clone = particle.cloneNode(true);
+                clone.className = 'contact-particle';
+                container2.appendChild(clone);
+            }
         }
-    });
-// ========== 파티클 ==========
-function createIntroParticles() {
-    const container = document.querySelector('.i-contain');
-    if (!container) return;
-    
-    const particleCount = 150;
-    
-    for (let i = 0; i < particleCount; i++) {
-        const particle = document.createElement('div');
-        particle.className = 'particle';
-        
-        // 랜덤 크기와 위치
-        const size = Math.random() * 4 + 2;
-        particle.style.width = size + 'px';
-        particle.style.height = size + 'px';
-        particle.style.left = Math.random() * 100 + '%';
-        particle.style.top = Math.random() * 100 + '%';
-        
-        // 랜덤 애니메이션 지연
-        particle.style.animationDelay = Math.random() * 8 + 's';
-        particle.style.animationDuration = (Math.random() * 4 + 6) + 's';
-        
-        container.appendChild(particle);
     }
-}
-
-function createContactParticles() {
-    const container = document.querySelector('#contact');
-    if (!container) return;
-    
-    const particleCount = 150;
-    
-    for (let i = 0; i < particleCount; i++) {
-        const particle = document.createElement('div');
-        particle.className = 'contact-particle';
-        
-        // 랜덤 크기와 위치
-        const size = Math.random() * 4 + 2;
-        particle.style.width = size + 'px';
-        particle.style.height = size + 'px';
-        particle.style.left = Math.random() * 100 + '%';
-        particle.style.top = Math.random() * 100 + '%';
-        
-        // 랜덤 애니메이션 지연
-        particle.style.animationDelay = Math.random() * 8 + 's';
-        particle.style.animationDuration = (Math.random() * 4 + 6) + 's';
-        
-        container.appendChild(particle);
-    }
-}
-
-    
 
     // ========== 스킬 애니메이션 ==========
     function startSkillAnimation() {
@@ -268,11 +269,9 @@ function createContactParticles() {
             const $percentage = $(this).find('.s-per');
             const targetWidth = parseInt($bar.data('width'), 10);
 
-            // 초기화
             $bar.css("width", "0%");
             $percentage.text("0%");
 
-            // 바 + 숫자 동시에 애니메이션
             $({ progress: 0 }).delay(index * 150).animate({ progress: targetWidth }, {
                 duration: 1500,
                 easing: "swing",
@@ -297,17 +296,113 @@ function createContactParticles() {
         });
     }, { threshold: 0.3 });
 
+    // ========== 모바일 메뉴 ==========
+    const mGnbWrap = document.querySelector('.m-gnb-wrap');
+    const openBtn = document.querySelector('.m-gnb button.open');
+    const menuList = document.querySelector('.m-menu-list');
+    const menuItems = document.querySelectorAll('.m-menu-item a');
+    const mobileTopBtn = document.querySelector('.m-gnb a.talk');
+
+    // 메뉴 열기/닫기
+    if (openBtn && menuList && mGnbWrap) {
+        openBtn.addEventListener('click', () => {
+            const isOpen = openBtn.classList.contains('on');
+            
+            if (isOpen) {
+                // 닫기
+                openBtn.classList.remove('on');
+                openBtn.setAttribute('aria-expanded', 'false');
+                menuList.classList.remove('active');
+                mGnbWrap.classList.remove('menu-open');
+                document.body.style.overflow = '';
+            } else {
+                // 열기
+                openBtn.classList.add('on');
+                openBtn.setAttribute('aria-expanded', 'true');
+                menuList.classList.add('active');
+                mGnbWrap.classList.add('menu-open');
+                document.body.style.overflow = 'hidden';
+            }
+        });
+    }
+
+    // 오버레이 클릭 시 메뉴 닫기
+    if (mGnbWrap) {
+        mGnbWrap.addEventListener('click', (e) => {
+            // 오버레이 영역 클릭 시 (메뉴 리스트 외부)
+            if (e.target === mGnbWrap || e.target === mGnbWrap.querySelector('::before')) {
+                if (mGnbWrap.classList.contains('menu-open')) {
+                    openBtn.classList.remove('on');
+                    openBtn.setAttribute('aria-expanded', 'false');
+                    menuList.classList.remove('active');
+                    mGnbWrap.classList.remove('menu-open');
+                    document.body.style.overflow = '';
+                }
+            }
+        });
+    }
+
+    // 메뉴 항목 클릭 시 섹션 이동 (메뉴는 닫지 않음)
+    if (menuItems && menuList && openBtn) {
+        menuItems.forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = item.getAttribute('href');
+                
+                // 섹션으로 이동
+                const sectionIndex = sections.indexOf(target);
+                if (sectionIndex !== -1) {
+                    currentSection = sectionIndex;
+                    isAnimating = true;
+                    
+                    $("html, body").animate({
+                        scrollTop: $(target).offset().top
+                    }, 600, function () {
+                        updateActiveNav(sectionIndex);
+                        updateHeaderVisibility(sectionIndex);
+                        isAnimating = false;
+                    });
+                }
+            });
+        });
+    }
+
+    // 모바일 Go TOP 버튼
+    if (mobileTopBtn) {
+        mobileTopBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            currentSection = 0;
+            isAnimating = true;
+            
+            $('html, body').animate({ scrollTop: 0 }, 600, function () {
+                updateActiveNav(0);
+                updateHeaderVisibility(0);
+                isAnimating = false;
+            });
+        });
+    }
+
+    // ESC 키로 모바일 메뉴 닫기
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && menuList && menuList.classList.contains('active') && openBtn && mGnbWrap) {
+            openBtn.classList.remove('on');
+            openBtn.setAttribute('aria-expanded', 'false');
+            menuList.classList.remove('active');
+            mGnbWrap.classList.remove('menu-open');
+            document.body.style.overflow = '';
+        }
+    });
+
     // ========== 초기화 ==========
-    updateActiveNav(0);
-    updateHeaderVisibility(0);
-    createIntroParticles();
-    createContactParticles();
-
-    const skillSection = document.querySelector('#skill');
-    if (skillSection) skillObserver.observe(skillSection);
-
     if (typeof AOS !== 'undefined') {
         AOS.init({ duration: 1100, once: false });
     }
 
-}); // js end //
+    updateActiveNav(0);
+    updateHeaderVisibility(0);
+    createParticles();
+
+    const skillSection = document.querySelector('#skill');
+    if (skillSection) skillObserver.observe(skillSection);
+
+}); // jQuery end
